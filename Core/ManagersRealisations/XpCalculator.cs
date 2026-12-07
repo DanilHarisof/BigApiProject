@@ -10,12 +10,12 @@ using System.Threading.Tasks;
 
 namespace Core.Realisations
 {
-    public class XpCalculator
+    public class XpCalculator : IXpCalculator
     {
         private ILevelService levelService;
-        public XpCalculator()
+        public XpCalculator(ILevelService levelService)
         {
-            this.levelService = new LevelService();
+            this.levelService = levelService;
         }
 
         public event Action<XpGained> XpGained;

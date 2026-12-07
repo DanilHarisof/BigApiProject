@@ -15,6 +15,7 @@ namespace Core.DatabaseContext
         public DbSet<AchievementDefinition> AchievementDefinitions { get; set; }
         public DbSet<PlayerAchievement> PlayerAchievements { get; set; }
         public DbSet<PlayerProfile> PlayerProfiles { get; set; }
+        public DbSet<UserProfile> UserProfiles { get; set; }
         public DbSet<XpTransaction> XpTransactions { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)

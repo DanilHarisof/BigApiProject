@@ -28,15 +28,27 @@ namespace Core
             evaluator.AchievementUnlockedAction += OnAchievementUnlockedAction;
         }
 
-        public PlayerProfile RegisterPlayer(string nickname)
+        public PlayerProfile RegisterPlayer(string nickname, string email, string password)
         {
+            if (repository.GetUserByEmail(email) != null)
+                throw new ArgumentException("Игрок с такой почтой уже существует");
+
             var newPlayer = new PlayerProfile
             {
                 Id = Guid.NewGuid(),
                 NickName = nickname,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
             };
-            repository.Add(newPlayer);
+            var newUser = new UserProfile
+            {
+                Email = email,
+                Id = newPlayer.Id,
+                PasswordHash = password,
+                PlayerId = newPlayer.Id,
+                Player = newPlayer
+            };
+            repository.AddPlayer(newPlayer);
+            repository.AddUser(newUser);
             evaluator.Evaluate(newPlayer, null);
             repository.Update(newPlayer);
             return newPlayer;
@@ -50,12 +62,12 @@ namespace Core
 
             try
             {
-                var person = repository.GetById(playerId);
+                var person = repository.GetPlayerById(playerId);
                 if (person == null)
                     throw new ArgumentException("Игрок не найден");
 
                 var transaction = xpCalculator.AddXp(person, amount, source);
-                repository.Add(transaction);
+                repository.AddTransaction(transaction);
 
                 var listUnlocked = evaluator.Evaluate(person, new XpGained() { Player = person, XPSources = source, GainedXP = amount });
                 repository.Update(person);
@@ -79,13 +91,24 @@ namespace Core
             GrantXp(obj.Player.Id, obj.XPGive, XPSources.achievement);
         }
 
-        public PlayerProfile GetProfile(Guid playerId)
+        public PlayerProfile GetPlayerProfile(Guid playerId)
         {
-            var player = repository.GetById(playerId);
-            if (player != null)
-                return player;
-            else
+            var player = repository.GetPlayerById(playerId);
+            if (player == null)
                 throw new ArgumentException("Не существует");
+
+            return player;
+  
+        }
+
+        public UserProfile GetUserProfile(string email, string password)
+        {
+            var user = repository.LoginUser(email, password);
+            
+            if (user == null)
+                throw new ArgumentException("Неверный логин или пароль");
+
+            return user;
         }
 
         public List<PlayerProfile> GetLeaderboard(int amount)

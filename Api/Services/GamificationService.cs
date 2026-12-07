@@ -3,6 +3,8 @@ using Api.Requests;
 using Core;
 using Core.Classes;
 using Core.Interfaces;
+using Core.ServiceData;
+using Superpower.Parsers;
 
 namespace Api.Services
 {
@@ -11,29 +13,42 @@ namespace Api.Services
         private GamificationEngine engine;
         private ILevelService levelService;
         private List<AchievementDefinition> allAchievements;
+        private readonly JwtTokenService _jwtService;
 
-        public GamificationService(GamificationEngine engine, ILevelService levelService, IAchievementEvaluator evaluator)
+        public GamificationService(GamificationEngine engine, ILevelService levelService, IAchievementEvaluator evaluator, JwtTokenService jwtService)
         {
             this.engine = engine;
             this.levelService = levelService;
             this.allAchievements = evaluator.GetCatalog();
+            _jwtService = jwtService;
         }
 
-        public async Task<PlayerProfileResponse> RegisterAsync(string nick)
+        public async Task<PlayerProfileResponse> RegisterAsync(RegisterPlayerRequest request)
         {
-            var player = engine.RegisterPlayer(nick);
+            var player = engine.RegisterPlayer(request.Nickname, request.Email, request.Password);
             return new PlayerProfileResponse()
             {
                 Id = player.Id,
                 Level = player.Level,
                 NickName = player.NickName,
-                TotalXp = player.TotalXP
+                TotalXp = player.TotalXP,
+            };
+        }
+
+        public async Task<LoginResponse> LoginAsync(string email, string password)
+        {
+            var user = engine.GetUserProfile(email, password);
+            var token = _jwtService.CreateToken(user.Id, user.Player.NickName, user.Email, "player");
+            return new LoginResponse()
+            {
+                Token = token.token,
+                ExpiresAt = token.expiresAt
             };
         }
 
         public async Task<PlayerProfileResponse> GetProfileAsync(Guid id)
         {
-            var player = engine.GetProfile(id);
+            var player = engine.GetPlayerProfile(id);
             return new PlayerProfileResponse()
             {
                 Id = id,
@@ -45,9 +60,9 @@ namespace Api.Services
 
         public async Task<GrantXpResponse> GrantXpAsync(Guid id, GrantXpRequest grantXpRequest)
         {
-            var player = engine.GetProfile(id);
+            var player = engine.GetPlayerProfile(id);
             var pastLevel = player.Level;
-            var listUnlocked = engine.GrantXp(id, grantXpRequest.Amount, grantXpRequest.Source);
+            var listUnlocked = engine.GrantXp(id, grantXpRequest.Amount, Enum.Parse<XPSources>(grantXpRequest.Source));
             var listUnlockedDomen = new List<AchievementResponse>();
 
             foreach (var achievement in listUnlocked)
@@ -72,7 +87,7 @@ namespace Api.Services
 
         public async Task<List<AchievementResponse>> GetPlayerAchievementsAsync(Guid id)
         {
-            var list = engine.GetProfile(id).Achievements.Where(u => u.UnlockedAt != null).ToList();
+            var list = engine.GetPlayerProfile(id).Achievements.Where(u => u.UnlockedAt != null).ToList();
             var response = new List<AchievementResponse>();
             foreach (var obj in list)
             {
@@ -107,7 +122,7 @@ namespace Api.Services
 
         public async Task<ProgressResponse> GetProgressAsync(Guid id)
         {
-            var player = engine.GetProfile(id);
+            var player = engine.GetPlayerProfile(id);
             return new ProgressResponse()
             {
                 CurrentLevel = player.Level,

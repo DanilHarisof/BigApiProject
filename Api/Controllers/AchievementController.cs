@@ -1,11 +1,13 @@
 ﻿using Api.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using System.Data.Common;
+using System.Security.Claims;
 
 namespace Api.Controllers
 {
     [ApiController]
+    [Authorize]
     public class AchievementController : ControllerBase
     {
         private readonly IGamificationService _gamificationService;
@@ -20,12 +22,16 @@ namespace Api.Controllers
         {
             try
             {
+                var UserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (UserId != id.ToString())
+                    return Forbid("Доступ запрещён");
+
                 var playerAchievements = await _gamificationService.GetPlayerAchievementsAsync(id);
-                return new OkObjectResult(playerAchievements);
+                return Ok(playerAchievements);
             }
             catch (Exception ex)
             {
-                return new NotFoundObjectResult(ex.Message);
+                return NotFound(new {code = 404, status = false, message = $"Игрок не найден. {ex.Message}" });
             }
         }
 
@@ -35,11 +41,11 @@ namespace Api.Controllers
             try
             {
                 var allAchievements = await _gamificationService.GetAllAchievementsAsync();
-                return new OkObjectResult(allAchievements);
+                return Ok(allAchievements);
             }
             catch (Exception ex)
             {
-                return new BadRequestObjectResult(ex.Message);
+                return BadRequest(new { code = 400, status = false, message = $"Ошибка выполнения запроса. {ex.Message}" });
             }
         }
     }

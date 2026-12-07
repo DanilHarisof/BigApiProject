@@ -58,7 +58,7 @@ namespace Core.Classes
             set
             {
                 if (value == Guid.Empty ) 
-                    throw new ArgumentException("Ссылка на отрицательный id");
+                    throw new ArgumentException("Ссылка на неверный id");
                 playerId = value;
             }
         }

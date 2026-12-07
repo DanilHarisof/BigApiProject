@@ -203,6 +203,30 @@ namespace Core.Migrations
                     b.ToTable("PlayerProfiles");
                 });
 
+            modelBuilder.Entity("Core.Classes.UserProfile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlayerId");
+
+                    b.ToTable("UserProfiles");
+                });
+
             modelBuilder.Entity("Core.Classes.XpTransaction", b =>
                 {
                     b.Property<Guid>("Id")
@@ -243,6 +267,17 @@ namespace Core.Migrations
                         .IsRequired();
 
                     b.Navigation("Achievement");
+
+                    b.Navigation("Player");
+                });
+
+            modelBuilder.Entity("Core.Classes.UserProfile", b =>
+                {
+                    b.HasOne("Core.Classes.PlayerProfile", "Player")
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Player");
                 });

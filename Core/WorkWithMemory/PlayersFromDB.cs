@@ -1,10 +1,9 @@
 ﻿using Core.Classes;
 using Core.DatabaseContext;
+using DotNetEnv;
 using Microsoft.EntityFrameworkCore;
 using System;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -19,17 +18,32 @@ namespace Core.WorkWithMemory
         }
 
 
-        public PlayerProfile? GetById(Guid id)
+        public PlayerProfile? GetPlayerById(Guid id)
         {
             var player = context.PlayerProfiles.Include(p => p.Achievements).FirstOrDefault(u => u.Id == id);
             return player;
         }
-        public void Add(PlayerProfile player)
+        public UserProfile GetUserByEmail(string email)
+        {
+            var user = context.UserProfiles.FirstOrDefault(u => u.Email == email);
+            return user;
+        }
+        public UserProfile LoginUser(string email, string password)
+        {
+            var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(password))).ToLower();
+            return context.UserProfiles.Include(u => u.Player).FirstOrDefault(u => u.Email == email && u.PasswordHash == hash);
+        }
+        public void AddPlayer(PlayerProfile player)
         {
             context.PlayerProfiles.Add(player);
             context.SaveChanges();
         }
-        public void Add(XpTransaction transaction)
+        public void AddUser(UserProfile user)
+        {
+            context.UserProfiles.Add(user);
+            context.SaveChanges();
+        }
+        public void AddTransaction(XpTransaction transaction)
         {
             context.XpTransactions.Add(transaction);
             context.SaveChanges();

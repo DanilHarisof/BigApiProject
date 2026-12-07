@@ -10,9 +10,12 @@ namespace Core.WorkWithMemory
 {
     public interface IPlayerRepository
     {
-        PlayerProfile? GetById(Guid id);
-        void Add(PlayerProfile player);
-        void Add(XpTransaction transaction);
+        PlayerProfile? GetPlayerById(Guid id);
+        public UserProfile GetUserByEmail(string email);
+        UserProfile LoginUser(string email, string password);
+        void AddPlayer(PlayerProfile player);
+        public void AddUser(UserProfile user);
+        void AddTransaction(XpTransaction transaction);
         void Update(PlayerProfile player);
         List<PlayerProfile> GetLeaderboard(int top);
     }

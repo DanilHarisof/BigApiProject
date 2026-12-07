@@ -4,7 +4,8 @@ namespace Api.Interfaces
 {
     public interface IGamificationService
     {
-        public Task<PlayerProfileResponse> RegisterAsync(string registerPlayerRequest);
+        public Task<PlayerProfileResponse> RegisterAsync(RegisterPlayerRequest request);
+        public Task<LoginResponse> LoginAsync(string email, string password);
         public Task<PlayerProfileResponse> GetProfileAsync(Guid id);
         public Task<GrantXpResponse> GrantXpAsync(Guid id, GrantXpRequest grantXpRequest);
         public Task<List<AchievementResponse>> GetPlayerAchievementsAsync(Guid id);

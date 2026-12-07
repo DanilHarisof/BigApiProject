@@ -1,13 +1,17 @@
 ﻿using Api.Interfaces;
 using Api.Requests;
 using Core.ServiceData;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using System.Data.Common;
+using System.Security.Claims;
 
 namespace Api.Controllers
 {
     [ApiController]
+    [Authorize]
     public class PlayerController : ControllerBase
     {
         private readonly IGamificationService _gamificationService;
@@ -16,33 +20,23 @@ namespace Api.Controllers
         {
             _gamificationService = gamificationService;
         }
-
-        [HttpPost("api/players")]
-        public async Task<ActionResult> Register(RegisterPlayerRequest request)
-        {
-            try
-            {
-                var player = await _gamificationService.RegisterAsync(request.Nickname);
-                return CreatedAtAction(nameof(GetProfile), new { id = player.Id }, player);
-            }
-            catch (Exception ex)
-            {
-                return new BadRequestObjectResult(ex.Message);
-            }
-        }
+        
 
         [HttpGet("api/players/{id}")]
         public async Task<ActionResult> GetProfile(Guid id)
         {
-
             try
             {
+                var UserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (UserId != id.ToString())
+                    return Forbid("Доступ запрещён");
+
                 var player = await _gamificationService.GetProfileAsync(id);
-                return new OkObjectResult(player);
+                return Ok(player);
             }
             catch (Exception ex)
             {
-                return new NotFoundObjectResult(ex.Message);
+                return NotFound(new { code = 404, status = false, message = $"Игрок не найден. {ex.Message}" });
             }
         }
 
@@ -51,12 +45,16 @@ namespace Api.Controllers
         {
             try
             {
+                var UserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (UserId != id.ToString())
+                    return Forbid("Доступ запрещён");
+
                 var response = await _gamificationService.GrantXpAsync(id, request);
-                return new OkObjectResult(response);
+                return Ok(response);
             }
             catch (Exception ex)
             {
-                return new BadRequestObjectResult(ex.Message);
+                return BadRequest(new { code = 400, status = false, message = $"Ошибка начисления опыта. {ex.Message}" });
             }
         }
 
@@ -65,12 +63,16 @@ namespace Api.Controllers
         {
             try
             {
+                var UserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (UserId != id.ToString())
+                    return Forbid("Доступ запрещён");
+
                 var leaderboard = await _gamificationService.GetProgressAsync(id);
                 return new OkObjectResult(leaderboard);
             }
             catch (Exception ex)
             {
-                return new BadRequestObjectResult(ex.Message);
+                return NotFound(new { code = 404, status = false, message = $"Игрок не найден. {ex.Message}" });
             }
         }
 
@@ -84,7 +86,7 @@ namespace Api.Controllers
             }
             catch (Exception ex)
             {
-                return new BadRequestObjectResult(ex.Message);
+                return BadRequest(new { code = 400, status = false, message = $"Ошибка выполнения. {ex.Message}" });
             }
         }
     }

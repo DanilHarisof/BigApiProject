@@ -74,6 +74,26 @@ namespace Core.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "UserProfiles",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    Email = table.Column<string>(type: "text", nullable: false),
+                    PasswordHash = table.Column<string>(type: "text", nullable: false),
+                    PlayerId = table.Column<Guid>(type: "uuid", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_UserProfiles", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_UserProfiles_PlayerProfiles_PlayerId",
+                        column: x => x.PlayerId,
+                        principalTable: "PlayerProfiles",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "XpTransactions",
                 columns: table => new
                 {
@@ -117,6 +137,11 @@ namespace Core.Migrations
                 column: "AchievementId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_UserProfiles_PlayerId",
+                table: "UserProfiles",
+                column: "PlayerId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_XpTransactions_PlayerId",
                 table: "XpTransactions",
                 column: "PlayerId");
@@ -127,6 +152,9 @@ namespace Core.Migrations
         {
             migrationBuilder.DropTable(
                 name: "PlayerAchievements");
+
+            migrationBuilder.DropTable(
+                name: "UserProfiles");
 
             migrationBuilder.DropTable(
                 name: "XpTransactions");
