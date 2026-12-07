@@ -58,7 +58,7 @@ namespace Api.Services
                     Description = achievement.Description,
                     IsSecret = achievement.IsSecret,
                     Title = achievement.Title,
-                    UnlockedAt = DateTime.Now
+                    UnlockedAt = DateTime.UtcNow
                 });
             }
             return new GrantXpResponse()

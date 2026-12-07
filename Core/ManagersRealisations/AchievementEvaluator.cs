@@ -1,4 +1,5 @@
 ﻿using Core.Classes;
+using Core.DatabaseContext;
 using Core.Events;
 using Core.Interfaces;
 using Core.ServiceData;
@@ -13,13 +14,12 @@ namespace Core.Realisations
     public class AchievementEvaluator : IAchievementEvaluator
     {
         public event Action<AchievementUnlocked> AchievementUnlockedAction;
-
         private List<AchievementDefinition> AllAchievments = new List<AchievementDefinition>();
 
 
-        public AchievementEvaluator(List<AchievementDefinition> allAchievments)
+        public AchievementEvaluator(List<AchievementDefinition> allAchievements)
         {
-            AllAchievments = allAchievments;
+            AllAchievments = allAchievements;
         }
 
         public List<AchievementDefinition> GetCatalog()
@@ -38,7 +38,7 @@ namespace Core.Realisations
                     switch (achievement.RuleType)
                     {
                         case (RuleTypes.Registration):
-                            zapis.UnlockedAt = DateTime.Now;
+                            zapis.UnlockedAt = DateTime.UtcNow;
                             zapis.Progress = 1;
                             AchievementUnlockedAction?.Invoke(new AchievementUnlocked
                             {
@@ -51,7 +51,7 @@ namespace Core.Realisations
                         case (RuleTypes.TotalXp):
                             if (player.TotalXP >= int.Parse(achievement.RuleParam))
                             {
-                                zapis.UnlockedAt = DateTime.Now;
+                                zapis.UnlockedAt = DateTime.UtcNow;
                                 zapis.Progress = player.TotalXP;
                                 AchievementUnlockedAction?.Invoke(new AchievementUnlocked
                                 {
@@ -65,7 +65,7 @@ namespace Core.Realisations
                         case (RuleTypes.Level):
                             if (player.Level >= int.Parse(achievement.RuleParam))
                             {
-                                zapis.UnlockedAt = DateTime.Now;
+                                zapis.UnlockedAt = DateTime.UtcNow;
                                 zapis.Progress = player.Level;
                                 AchievementUnlockedAction?.Invoke(new AchievementUnlocked
                                 {
@@ -79,7 +79,7 @@ namespace Core.Realisations
                         case (RuleTypes.MultipleSources):
                             if (gameEvent is XpGained && zapis.Progress + 1 >= int.Parse(achievement.RuleParam))
                             {
-                                zapis.UnlockedAt = DateTime.Now;
+                                zapis.UnlockedAt = DateTime.UtcNow;
                                 zapis.Progress++;
                                 AchievementUnlockedAction?.Invoke(new AchievementUnlocked
                                 {
@@ -94,7 +94,7 @@ namespace Core.Realisations
                         case (RuleTypes.LessonAction):
                             if (gameEvent is XpGained xp1 && xp1.XPSources == XPSources.lesson && zapis.Progress + 1 >= int.Parse(achievement.RuleParam))
                             {
-                                zapis.UnlockedAt = DateTime.Now;
+                                zapis.UnlockedAt = DateTime.UtcNow;
                                 zapis.Progress++;
                                 AchievementUnlockedAction?.Invoke(new AchievementUnlocked
                                 {
@@ -103,13 +103,13 @@ namespace Core.Realisations
                                 });
                                 ListUnlocked.Add(achievement);
                             }
-                            else if (gameEvent is XpGained && xp1.XPSources == XPSources.lesson) zapis.Progress++;
+                            else if (gameEvent is XpGained forProgress && forProgress.XPSources == XPSources.lesson) zapis.Progress++;
                             break;
 
                         case (RuleTypes.PurchaseAction):
                             if (gameEvent is XpGained xp2 && xp2.XPSources == XPSources.purchase && zapis.Progress + 1 >= int.Parse(achievement.RuleParam))
                             {
-                                zapis.UnlockedAt = DateTime.Now;
+                                zapis.UnlockedAt = DateTime.UtcNow;
                                 zapis.Progress++;
                                 AchievementUnlockedAction?.Invoke(new AchievementUnlocked
                                 {
@@ -118,13 +118,13 @@ namespace Core.Realisations
                                 });
                                 ListUnlocked.Add(achievement);
                             }
-                            else if (gameEvent is XpGained && xp1.XPSources == XPSources.purchase) zapis.Progress++;
+                            else if (gameEvent is XpGained forProgress && forProgress.XPSources == XPSources.purchase) zapis.Progress++;
                             break;
 
                         case (RuleTypes.Secret):
                             if (gameEvent is XpGained && player.Level >= 7 && zapis.Progress + 1 >= int.Parse(achievement.RuleParam))
                             {
-                                zapis.UnlockedAt = DateTime.Now;
+                                zapis.UnlockedAt = DateTime.UtcNow;
                                 zapis.Progress++;
                                 AchievementUnlockedAction?.Invoke(new AchievementUnlocked
                                 {

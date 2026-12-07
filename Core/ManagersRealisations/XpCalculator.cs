@@ -44,7 +44,7 @@ namespace Core.Realisations
             {
                 Id = Guid.NewGuid(),
                 Amount = amount,
-                CreatedAt = DateTime.Now,
+                CreatedAt = DateTime.UtcNow,
                 PlayerId = playerProfile.Id,
                 Source = source,
                 Player = playerProfile

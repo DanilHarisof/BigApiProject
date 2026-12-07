@@ -3,6 +3,7 @@ using Core.Events;
 using Core.Interfaces;
 using Core.Realisations;
 using Core.ServiceData;
+using Core.WorkWithMemory;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,12 +18,13 @@ namespace Core
         private XpCalculator xpCalculator;
         private IAchievementEvaluator evaluator;
 
+        private List<AchievementDefinition>? unlockedSerie = null;
         public GamificationEngine(IPlayerRepository repository, XpCalculator xpCalculator, IAchievementEvaluator evaluator)
         {
             this.repository = repository;
             this.xpCalculator = xpCalculator;
             this.evaluator = evaluator;
-            xpCalculator.ActionLevelUp += OnLevelUp;
+            //xpCalculator.ActionLevelUp += OnLevelUp;
             evaluator.AchievementUnlockedAction += OnAchievementUnlockedAction;
         }
 
@@ -32,31 +34,45 @@ namespace Core
             {
                 Id = Guid.NewGuid(),
                 NickName = nickname,
-                CreatedAt = DateTime.Now
+                CreatedAt = DateTime.UtcNow
             };
             repository.Add(newPlayer);
             evaluator.Evaluate(newPlayer, null);
+            repository.Update(newPlayer);
             return newPlayer;
         }
 
         public List<AchievementDefinition> GrantXp(Guid playerId, double amount, XPSources source)
         {
-            var person = repository.GetById(playerId);
-            if (person != null)
+            bool isTopLevel = unlockedSerie == null;
+            if (isTopLevel)
+                unlockedSerie = new List<AchievementDefinition>();
+
+            try
             {
+                var person = repository.GetById(playerId);
+                if (person == null)
+                    throw new ArgumentException("Игрок не найден");
+
                 var transaction = xpCalculator.AddXp(person, amount, source);
                 repository.Add(transaction);
 
                 var listUnlocked = evaluator.Evaluate(person, new XpGained() { Player = person, XPSources = source, GainedXP = amount });
-                return listUnlocked;
+                repository.Update(person);
+                unlockedSerie.AddRange(listUnlocked);
+
+                return unlockedSerie;
             }
-            else throw new ArgumentException("Игрок не найден");
+            finally
+            {
+                if (isTopLevel) unlockedSerie = null;
+            }
         }
 
-        public void OnLevelUp(LevelUp levelUp)
-        {
-            evaluator.Evaluate(levelUp.Player, levelUp);
-        }
+        //public void OnLevelUp(LevelUp levelUp)
+        //{
+        //    evaluator.Evaluate(levelUp.Player, levelUp);
+        //}
 
         private void OnAchievementUnlockedAction(AchievementUnlocked obj)
         {
