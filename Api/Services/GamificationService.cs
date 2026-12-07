@@ -1,0 +1,136 @@
+﻿using Api.Interfaces;
+using Api.Requests;
+using Core;
+using Core.Classes;
+using Core.Interfaces;
+
+namespace Api.Services
+{
+    public class GamificationService : IGamificationService
+    {
+        private GamificationEngine engine;
+        private ILevelService levelService;
+        private List<AchievementDefinition> allAchievements;
+
+        public GamificationService(GamificationEngine engine, ILevelService levelService, IAchievementEvaluator evaluator)
+        {
+            this.engine = engine;
+            this.levelService = levelService;
+            this.allAchievements = evaluator.GetCatalog();
+        }
+
+        public async Task<PlayerProfileResponse> RegisterAsync(string nick)
+        {
+            var player = engine.RegisterPlayer(nick);
+            return new PlayerProfileResponse()
+            {
+                Id = player.Id,
+                Level = player.Level,
+                NickName = player.NickName,
+                TotalXp = player.TotalXP
+            };
+        }
+
+        public async Task<PlayerProfileResponse> GetProfileAsync(Guid id)
+        {
+            var player = engine.GetProfile(id);
+            return new PlayerProfileResponse()
+            {
+                Id = id,
+                Level = player.Level,
+                TotalXp = player.TotalXP,
+                NickName = player.NickName
+            };
+        }
+
+        public async Task<GrantXpResponse> GrantXpAsync(Guid id, GrantXpRequest grantXpRequest)
+        {
+            var player = engine.GetProfile(id);
+            var pastLevel = player.Level;
+            var listUnlocked = engine.GrantXp(id, grantXpRequest.Amount, grantXpRequest.Source);
+            var listUnlockedDomen = new List<AchievementResponse>();
+
+            foreach (var achievement in listUnlocked)
+            {
+                listUnlockedDomen.Add(new AchievementResponse()
+                {
+                    Code = achievement.Code,
+                    Description = achievement.Description,
+                    IsSecret = achievement.IsSecret,
+                    Title = achievement.Title,
+                    UnlockedAt = DateTime.Now
+                });
+            }
+            return new GrantXpResponse()
+            {
+                Level = player.Level,
+                TotalXP = player.TotalXP,
+                LevelUps = player.Level - pastLevel,
+                Unlocked = listUnlockedDomen
+            };
+        }
+
+        public async Task<List<AchievementResponse>> GetPlayerAchievementsAsync(Guid id)
+        {
+            var list = engine.GetProfile(id).Achievements.Where(u => u.UnlockedAt != null).ToList();
+            var response = new List<AchievementResponse>();
+            foreach (var obj in list)
+            {
+                response.Add(new AchievementResponse()
+                {
+                    Code = obj.AchievementId,
+                    Description = obj.Achievement.Description,
+                    IsSecret = obj.Achievement.IsSecret,
+                    Progress = obj.Progress,
+                    Title = obj.Achievement.Title,
+                    UnlockedAt = obj.UnlockedAt
+                });
+            }
+            return response;
+        }
+
+        public async Task<List<AchievementResponse>> GetAllAchievementsAsync()
+        {
+            var list = new List<AchievementResponse>();
+            foreach (var item in allAchievements)
+            {
+                list.Add(new AchievementResponse()
+                {
+                    Code = item.Code,
+                    Description = item.Description,
+                    IsSecret = item.IsSecret,
+                    Title = item.Title
+                });
+            }
+            return list;
+        }
+
+        public async Task<ProgressResponse> GetProgressAsync(Guid id)
+        {
+            var player = engine.GetProfile(id);
+            return new ProgressResponse()
+            {
+                CurrentLevel = player.Level,
+                CurrentXP = player.TotalXP,
+                Percent = levelService.GetProgressToNextLevel(player.TotalXP),
+                XpToNextLevel = levelService.GetXpForLevel(player.Level + 1) - player.TotalXP
+            };
+        }
+
+        public async Task<List<LeaderboardEntryResponse>> GetLeaderboardAsync(int top)
+        {
+            var list = engine.GetLeaderboard(top);
+            var response = new List<LeaderboardEntryResponse>();
+            foreach (var obj in list)
+            {
+                response.Add(new LeaderboardEntryResponse()
+                {
+                    Level = obj.Level,
+                    NickName = obj.NickName,
+                    TotalXp = obj.TotalXP
+                });
+            }
+            return response;
+        }
+    }
+}
